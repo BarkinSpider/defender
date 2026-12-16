@@ -2,6 +2,8 @@
 
 Side-scrolling space combat game — hyper-vector modern edition.
 
+**[▶ Play online](https://barkinspider.github.io/defender/defender.html)**
+
 Part of the [Chateau Lake game collection](http://oracle.inetd.com/GAMES/) — coded by Qwen4 on a home PC using Basalt and Strata.
 
 ## Run
