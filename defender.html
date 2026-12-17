@@ -9,8 +9,8 @@ window.$RefreshSig$ = () => (type) => type;</script>
   <script type="module" src="/@vite/client"></script>
 
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DEFENDER // Hyper-Vector Modern Edition</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DEFENDER // Hyper-Vector Modern Edition v1.1.0</title>
   <style>
     :root {
       --bg-void: #03040a;
@@ -28,6 +28,8 @@ window.$RefreshSig$ = () => (type) => type;</script>
     * {
       box-sizing: border-box;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     html, body {
@@ -35,6 +37,8 @@ window.$RefreshSig$ = () => (type) => type;</script>
       padding: 0;
       width: 100%;
       height: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
       background-color: var(--bg-void);
       color: var(--text-main);
       font-family: "Courier New", Courier, monospace;
@@ -202,6 +206,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     /* Overlay screens */
@@ -333,6 +338,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
       <div class="brand-title">
         DEFENDER
         <span>HYPER-VECTOR</span>
+        <span>v1.1.0</span>
       </div>
 
       <div class="controls-group">
@@ -376,6 +382,10 @@ window.$RefreshSig$ = () => (type) => type;</script>
             <span>Fire multi-harmonic plasma laser beams</span>
           </div>
           <div class="legend-row">
+            <span class="key-tag">TOUCH</span>
+            <span><b>DRAG</b> move &amp; steer · <b>HOLD</b> fire</span>
+          </div>
+          <div class="legend-row">
             <span class="key-tag">SHIFT / R2</span>
             <span>Detonate <b>Smart Bomb</b> (clears on-screen foes)</span>
           </div>
@@ -407,6 +417,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
 
     <div id="bottom-hint">
       <span><b>MULTI-RESCUE:</b> Catch multiple falling colonists mid-air and touch down to save all of them for combo bonuses!</span>
+      <span><b>TOUCH:</b> DRAG move · HOLD fire</span>
       <span><b>P</b> Pause · <b>M</b> Mute · <b>R</b> Restart</span>
     </div>
   </div>
@@ -2898,6 +2909,86 @@ window.$RefreshSig$ = () => (type) => type;</script>
 
       window.addEventListener("mouseup", () => {
         state.pointerFiring = false;
+      });
+
+      // =========================================================================
+      // 8b. TOUCH CONTROLS (mobile): drag anywhere to steer, hold to fire.
+      //     Synthesizes the existing movement keys so the normal physics run.
+      // =========================================================================
+      const TOUCH_DEADZONE = 14; // px of drag before thrust engages
+      let touchActive = false;
+      let touchAnchorX = 0;
+      let touchAnchorY = 0;
+
+      function isUiTarget(target) {
+        return (
+          target &&
+          typeof target.closest === "function" &&
+          target.closest("button, select, input, a, label")
+        );
+      }
+
+      function clearTouchKeys() {
+        state.keys["ArrowLeft"] = false;
+        state.keys["ArrowRight"] = false;
+        state.keys["ArrowUp"] = false;
+        state.keys["ArrowDown"] = false;
+      }
+
+      document.addEventListener(
+        "touchstart",
+        (e) => {
+          if (isUiTarget(e.target)) return; // let UI buttons receive taps natively
+          e.preventDefault();
+          const t = e.changedTouches && e.changedTouches[0];
+          if (!t) return;
+          touchActive = true;
+          touchAnchorX = t.clientX;
+          touchAnchorY = t.clientY;
+          clearTouchKeys();
+          if (state.mode === "title" || state.mode === "gameover") {
+            startGame();
+            return;
+          }
+          if (state.mode === "playing") {
+            state.pointerFiring = true;
+            firePlayerLaser();
+          }
+        },
+        { passive: false }
+      );
+
+      document.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!touchActive) return;
+          e.preventDefault();
+          const t = e.changedTouches && e.changedTouches[0];
+          if (!t) return;
+          const dx = t.clientX - touchAnchorX;
+          const dy = t.clientY - touchAnchorY;
+          state.keys["ArrowLeft"] = dx < -TOUCH_DEADZONE;
+          state.keys["ArrowRight"] = dx > TOUCH_DEADZONE;
+          state.keys["ArrowUp"] = dy < -TOUCH_DEADZONE;
+          state.keys["ArrowDown"] = dy > TOUCH_DEADZONE;
+        },
+        { passive: false }
+      );
+
+      function endTouch(e) {
+        if (!touchActive) return;
+        e.preventDefault();
+        touchActive = false;
+        clearTouchKeys();
+        state.pointerFiring = false;
+      }
+
+      document.addEventListener("touchend", endTouch, { passive: false });
+      document.addEventListener("touchcancel", endTouch, { passive: false });
+
+      window.addEventListener("blur", () => {
+        touchActive = false;
+        clearTouchKeys();
       });
 
       // =========================================================================
